@@ -4,7 +4,112 @@
     "subtitle": "Terratopia · 20 × 20 × 30 cm",
     "target": "./targets/ho1-tank.mind",
     "photo2d": "./images/ho1-2d.jpg",
-    "plants": [
+    "plants": [[
+  {
+    "id": "p1",
+    "name": "Cây 1 (Trái trên)",
+    "scientific": "Tên khoa học 1",
+    "note": "Mô tả ngắn đặc tính cây 1.",
+    "side": "left",
+    "slot": 0,
+    "x": -0.25,
+    "y": 0.35,
+    "z": -0.25,
+    "x2d": 30,
+    "y2d": 30
+  },
+  {
+    "id": "p2",
+    "name": "Cây 2 (Trái giữa 1)",
+    "scientific": "Tên khoa học 2",
+    "note": "Mô tả ngắn đặc tính cây 2.",
+    "side": "left",
+    "slot": 1,
+    "x": -0.22,
+    "y": 0.1,
+    "z": -0.2,
+    "x2d": 32,
+    "y2d": 48
+  },
+  {
+    "id": "p3",
+    "name": "Cây 3 (Trái giữa 2)",
+    "scientific": "Tên khoa học 3",
+    "note": "Mô tả ngắn đặc tính cây 3.",
+    "side": "left",
+    "slot": 2,
+    "x": -0.2,
+    "y": -0.15,
+    "z": -0.18,
+    "x2d": 34,
+    "y2d": 65
+  },
+  {
+    "id": "p4",
+    "name": "Cây 4 (Trái dưới)",
+    "scientific": "Tên khoa học 4",
+    "note": "Mô tả ngắn đặc tính cây 4.",
+    "side": "left",
+    "slot": 3,
+    "x": -0.21,
+    "y": -0.3,
+    "z": -0.15,
+    "x2d": 38,
+    "y2d": 78
+  },
+  {
+    "id": "p5",
+    "name": "Cây 5 (Phải trên)",
+    "scientific": "Tên khoa học 5",
+    "note": "Mô tả ngắn đặc tính cây 5.",
+    "side": "right",
+    "slot": 0,
+    "x": 0.22,
+    "y": 0.35,
+    "z": -0.25,
+    "x2d": 68,
+    "y2d": 30
+  },
+  {
+    "id": "p6",
+    "name": "Cây 6 (Phải giữa 1)",
+    "scientific": "Tên khoa học 6",
+    "note": "Mô tả ngắn đặc tính cây 6.",
+    "side": "right",
+    "slot": 1,
+    "x": 0.25,
+    "y": 0.1,
+    "z": -0.22,
+    "x2d": 70,
+    "y2d": 48
+  },
+  {
+    "id": "p7",
+    "name": "Cây 7 (Phải giữa 2)",
+    "scientific": "Tên khoa học 7",
+    "note": "Mô tả ngắn đặc tính cây 7.",
+    "side": "right",
+    "slot": 2,
+    "x": -0.545,
+    "y": -0.15,
+    "z": -0.2,
+    "x2d": 66,
+    "y2d": 65
+  },
+  {
+    "id": "p8",
+    "name": "Cây 8 (Phải dưới)",
+    "scientific": "Tên khoa học 8",
+    "note": "Mô tả ngắn đặc tính cây 8.",
+    "side": "right",
+    "slot": 3,
+    "x": 0.165,
+    "y": 0.18,
+    "z": -0.12,
+    "x2d": 62,
+    "y2d": 78
+  }
+]
       {
         "id": "p1",
         "name": "Cây 1 (Trái trên)",
