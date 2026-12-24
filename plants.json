@@ -7,7 +7,7 @@
     "plants": [
       {
         "id": "p1",
-        "name": "Cây 1 (Trái trên)",
+        "name": "dương xỉ mini",
         "scientific": "Tên khoa học 1",
         "note": "Mô tả ngắn đặc tính cây 1.",
         "side": "left",
@@ -17,7 +17,7 @@
       },
       {
         "id": "p2",
-        "name": "Cây 2 (Trái giữa 1)",
+        "name": "dương xỉ chân thỏ",
         "scientific": "Tên khoa học 2",
         "note": "Mô tả ngắn đặc tính cây 2.",
         "side": "left",
@@ -27,7 +27,7 @@
       },
       {
         "id": "p3",
-        "name": "Cây 3 (Trái giữa 2)",
+        "name": "Rêu nhung",
         "scientific": "Tên khoa học 3",
         "note": "Mô tả ngắn đặc tính cây 3.",
         "side": "left",
