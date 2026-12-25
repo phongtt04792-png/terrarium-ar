@@ -10,6 +10,7 @@ const arContainer = el("arContainer");
 const freezeCanvas = el("freezeCanvas");
 const fallback2D = el("fallback2D");
 const fallbackImg = el("fallbackImg");
+const fallbackError = el("fallbackError");
 const svgLayer = el("svgLayer");
 const dotsLayer = el("dotsLayer");
 const hudTop = el("hudTop");
@@ -37,7 +38,14 @@ let lastFrameTime = performance.now();
 const tmpVec = new THREE.Vector3();
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// 1. Cảnh báo nếu khách mở trong Zalo / Facebook / Messenger
+function swapImagesPath(src) {
+  if (!src) return null;
+  if (src.includes("./images/")) return src.replace("./images/", "./");
+  if (src.startsWith("./")) return src.replace("./", "./images/");
+  return null;
+}
+
+// 1. Cảnh báo nếu mở trong Zalo / Facebook / Messenger
 const isInApp = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line|TikTok|BytedanceWebview|MicroMessenger/i.test(
   navigator.userAgent || ""
 );
@@ -59,6 +67,22 @@ async function initData() {
     el("startTitle").textContent = tankData.title;
     el("tankTitle").textContent = tankData.title;
     el("tankSubtitle").textContent = tankData.subtitle;
+
+    fallbackImg.dataset.triedAlt = "";
+    fallbackImg.onload = () => {
+      fallbackError.hidden = true;
+    };
+    fallbackImg.onerror = () => {
+      if (!fallbackImg.dataset.triedAlt) {
+        fallbackImg.dataset.triedAlt = "1";
+        const alt = swapImagesPath(tankData.photo2d);
+        if (alt) {
+          fallbackImg.src = alt;
+          return;
+        }
+      }
+      fallbackError.hidden = false;
+    };
     fallbackImg.src = tankData.photo2d;
     startBtn.disabled = false;
 
@@ -71,7 +95,7 @@ async function initData() {
   }
 }
 
-// 3. Tạo 8 chấm theo mẫu thiết kế (dot.png) và 8 đường stroke ẩn
+// 3. Tạo 8 chấm thiết kế (tự thử cả ./dot.png lẫn ./images/dot.png)
 function buildOverlayElements() {
   svgLayer.innerHTML = "";
   dotsLayer.innerHTML = "";
@@ -103,12 +127,20 @@ function buildOverlayElements() {
 
     const icon = document.createElement("img");
     icon.className = "dot-icon";
-    icon.src = dotImgSrc;
     icon.alt = "";
     icon.onerror = () => {
+      if (!icon.dataset.triedAlt) {
+        icon.dataset.triedAlt = "1";
+        const alt = swapImagesPath(dotImgSrc);
+        if (alt) {
+          icon.src = alt;
+          return;
+        }
+      }
       icon.hidden = true;
       fallback.hidden = false;
     };
+    icon.src = dotImgSrc;
 
     dotBtn.append(pulse, icon, fallback);
 
@@ -148,7 +180,7 @@ function setOverlayVisible(visible) {
   }
 }
 
-// 4. Chọn chấm -> mở đường stroke mới & tự thu đường stroke cũ
+// 4. Chọn chấm -> kéo stroke mới & tự thu stroke cũ
 function selectPlant(id) {
   if (id === null) {
     selectedId = null;
@@ -184,7 +216,6 @@ el("closeCard").addEventListener("click", (e) => {
   selectPlant(null);
 });
 
-// Chạm ra khoảng trống trên màn hình để thu stroke & đóng thẻ
 document.addEventListener("click", (e) => {
   if (isDebug || !selectedId) return;
   if (e.target.closest(".plant-dot, #plantCard, #hudTop, #debugPanel, #startScreen, #inAppWarning")) {
@@ -193,7 +224,7 @@ document.addEventListener("click", (e) => {
   selectPlant(null);
 });
 
-// 5. Vòng lặp 60fps: cập nhật vị trí 8 chấm + kéo/thu đường stroke mượt (đã chống lật nét)
+// 5. Vòng lặp vẽ 8 chấm & hiệu ứng kéo/thu stroke chống lật nét
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
@@ -232,7 +263,6 @@ function updateStroke(it, dt, cardRect) {
   if (sy < endY - 4) {
     const dy = endY - sy;
     const bend = Math.min(34, dy * 0.32);
-    // Chuyển hướng khuỷu mượt qua tâm màn hình, không còn nhảy lật đột ngột
     const dir = clamp((window.innerWidth / 2 - sx) / 80, -1, 1);
     const midX = clamp(sx + dir * bend, minX, maxX);
     const midY = sy + bend;
@@ -246,266 +276,4 @@ function updateStroke(it, dt, cardRect) {
   }
 
   it.lineEl.setAttribute("points", pointsStr);
-  it.lineEl.style.opacity = "1";
-  it.lineEl.style.strokeDasharray = `${len}`;
-  it.lineEl.style.strokeDashoffset = `${len * (1 - eased)}`;
-
-  it.endDot.setAttribute("cx", endX.toFixed(1));
-  it.endDot.setAttribute("cy", endY.toFixed(1));
-  it.endDot.style.opacity = eased > 0.88 ? "1" : "0";
-}
-
-function animateOverlay(now) {
-  const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
-  lastFrameTime = now;
-
-  if (is2DMode) {
-    const r = fallbackImg.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) {
-      items.forEach((it) => {
-        it.sx = r.left + (it.data.x2d / 100) * r.width;
-        it.sy = r.top + (it.data.y2d / 100) * r.height;
-      });
-    }
-  }
-
-  const cardRect = plantCard.getBoundingClientRect();
-  items.forEach((it) => {
-    if (it.sx !== null && it.sy !== null) {
-      it.dotBtn.style.transform = `translate3d(${it.sx.toFixed(1)}px, ${it.sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      updateStroke(it, dt, cardRect);
-    }
-  });
-
-  requestAnimationFrame(animateOverlay);
-}
-
-// 6. Khởi động Camera WebAR (đã nâng HD + tăng lọc chống rung)
-async function startAR() {
-  startBtn.disabled = true;
-  statusText.textContent = "Đang nạp dữ liệu & mở camera...";
-
-  try {
-    mindarThree = new MindARThree({
-      container: arContainer,
-      imageTargetSrc: tankData.target,
-      uiLoading: "no",
-      uiScanning: "no",
-      uiError: "no",
-      filterMinCF: 0.0001,
-      filterBeta: 0.001,
-      warmupTolerance: 6,
-      missTolerance: 15,
-    });
-
-    const { renderer, scene, camera } = mindarThree;
-    const anchor = mindarThree.addAnchor(0);
-
-    items.forEach((it) => {
-      it.node.position.set(it.data.x, it.data.y, it.data.z);
-      anchor.group.add(it.node);
-    });
-
-    anchor.onTargetFound = () => {
-      isTracking = true;
-      if (!isFrozen) {
-        items.forEach((it) => {
-          it.sx = null;
-          it.sy = null;
-        });
-        if (!is2DMode) {
-          scanHint.hidden = true;
-          setOverlayVisible(true);
-        }
-      }
-    };
-
-    anchor.onTargetLost = () => {
-      isTracking = false;
-      if (!isFrozen && !is2DMode) {
-        setOverlayVisible(false);
-        scanHint.hidden = false;
-      }
-    };
-
-    // Ép camera mở ở độ phân giải HD 1280x720 để giảm mờ vỡ hạt
-    // (Nếu máy yếu bị giật khi lia, đổi 1280/720 thành 960/540)
-    if (!window._arCamUpgraded && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      window._arCamUpgraded = true;
-      const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-      navigator.mediaDevices.getUserMedia = (constraints) => {
-        if (constraints && constraints.video && typeof constraints.video === "object") {
-          constraints.video = {
-            ...constraints.video,
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          };
-        }
-        return origGetUserMedia(constraints);
-      };
-    }
-
-    await mindarThree.start();
-    arStarted = true;
-    startScreen.hidden = true;
-    hudTop.hidden = false;
-    scanHint.hidden = false;
-
-    const smoothFactor = 0.12; // Độ bám mượt (0.08 rất đầm, 0.20 bám nhanh hơn)
-    const deadzone = 2.5;      // Bỏ qua rung lắc li ti dưới 2.5px
-    renderer.setAnimationLoop(() => {
-      renderer.render(scene, camera);
-      if (isTracking && !isFrozen && !is2DMode) {
-        scene.updateMatrixWorld(true);
-        const cRect = renderer.domElement.getBoundingClientRect();
-        items.forEach((it) => {
-          it.node.getWorldPosition(tmpVec);
-          tmpVec.project(camera);
-          if (tmpVec.z < -1 || tmpVec.z > 1) return;
-
-          const rawX = cRect.left + (tmpVec.x * 0.5 + 0.5) * cRect.width;
-          const rawY = cRect.top + (-tmpVec.y * 0.5 + 0.5) * cRect.height;
-          if (it.sx === null) {
-            it.sx = rawX;
-            it.sy = rawY;
-          } else {
-            const dist = Math.hypot(rawX - it.sx, rawY - it.sy);
-            if (dist > deadzone) {
-              it.sx += (rawX - it.sx) * smoothFactor;
-              it.sy += (rawY - it.sy) * smoothFactor;
-            }
-          }
-        });
-      }
-    });
-  } catch (err) {
-    console.error(err);
-    statusText.textContent = "Không mở được camera. Kiểm tra quyền Camera hoặc bấm Xem sơ đồ 2D.";
-    startBtn.disabled = false;
-  }
-}
-
-// 7. Nút Ghim hình (đứng yên màn hình để bấm lần lượt 8 chấm không rung)
-freezeBtn.addEventListener("click", () => {
-  if (!arStarted || is2DMode) return;
-  if (!isFrozen) {
-    const video = arContainer.querySelector("video");
-    if (!video || !isTracking || video.readyState < 2) return;
-    const dpr = window.devicePixelRatio || 1;
-    freezeCanvas.width = window.innerWidth * dpr;
-    freezeCanvas.height = window.innerHeight * dpr;
-    const ctx = freezeCanvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#0d130f";
-    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
-    const vRect = video.getBoundingClientRect();
-    ctx.drawImage(video, vRect.left, vRect.top, vRect.width, vRect.height);
-    freezeCanvas.hidden = false;
-    isFrozen = true;
-    freezeBtn.textContent = "Tiếp tục quét";
-    freezeBtn.classList.add("active");
-    setOverlayVisible(true);
-    scanHint.hidden = true;
-  } else {
-    freezeCanvas.hidden = true;
-    isFrozen = false;
-    freezeBtn.textContent = "Ghim hình";
-    freezeBtn.classList.remove("active");
-    if (!isTracking) {
-      setOverlayVisible(false);
-      scanHint.hidden = false;
-    }
-  }
-});
-
-// 8. Chế độ Sơ đồ 2D dự phòng
-function toggle2DMode(forceOn) {
-  is2DMode = typeof forceOn === "boolean" ? forceOn : !is2DMode;
-  startScreen.hidden = true;
-  hudTop.hidden = false;
-  fallback2D.hidden = !is2DMode;
-  mode2DBtn.classList.toggle("active", is2DMode);
-  mode2DBtn.textContent = is2DMode ? "Quay lại AR" : "Sơ đồ 2D";
-
-  if (is2DMode) {
-    scanHint.hidden = true;
-    freezeBtn.hidden = true;
-    setOverlayVisible(true);
-  } else {
-    freezeBtn.hidden = false;
-    if (!arStarted) {
-      startAR();
-    } else {
-      const showAR = isTracking || isFrozen;
-      setOverlayVisible(showAR);
-      scanHint.hidden = showAR;
-    }
-  }
-}
-
-mode2DBtn.addEventListener("click", () => toggle2DMode());
-open2DStartBtn.addEventListener("click", () => toggle2DMode(true));
-startBtn.addEventListener("click", startAR);
-
-// 9. Bảng cân chỉnh vị trí 8 chấm ẩn (?ho=1&debug=1)
-function setupDebugPanel() {
-  const panel = el("debugPanel");
-  const select = el("dbgSelect");
-  const slX = el("slX"), slY = el("slY"), slZ = el("slZ");
-  const valX = el("valX"), valY = el("valY"), valZ = el("valZ");
-  panel.hidden = false;
-
-  items.forEach((it) => {
-    const opt = document.createElement("option");
-    opt.value = it.data.id;
-    opt.textContent = it.data.name;
-    select.appendChild(opt);
-  });
-
-  const loadSelected = () => {
-    const it = items.find((i) => i.data.id === select.value);
-    if (!it) return;
-    slX.value = it.data.x;
-    slY.value = it.data.y;
-    slZ.value = it.data.z;
-    valX.textContent = it.data.x.toFixed(3);
-    valY.textContent = it.data.y.toFixed(3);
-    valZ.textContent = it.data.z.toFixed(3);
-    if (selectedId !== it.data.id) selectPlant(it.data.id);
-  };
-
-  syncDebugUI = (id) => {
-    if (select.value !== id) select.value = id;
-    loadSelected();
-  };
-
-  const applySliders = () => {
-    const it = items.find((i) => i.data.id === select.value);
-    if (!it) return;
-    it.data.x = parseFloat(slX.value);
-    it.data.y = parseFloat(slY.value);
-    it.data.z = parseFloat(slZ.value);
-    valX.textContent = it.data.x.toFixed(3);
-    valY.textContent = it.data.y.toFixed(3);
-    valZ.textContent = it.data.z.toFixed(3);
-    it.node.position.set(it.data.x, it.data.y, it.data.z);
-  };
-
-  select.addEventListener("change", loadSelected);
-  [slX, slY, slZ].forEach((s) => s.addEventListener("input", applySliders));
-
-  el("dbgCopy").addEventListener("click", async () => {
-    const json = JSON.stringify(items.map((i) => i.data), null, 2);
-    try {
-      await navigator.clipboard.writeText(json);
-      el("dbgCopy").textContent = "Đã copy!";
-      setTimeout(() => (el("dbgCopy").textContent = "Copy JSON"), 1500);
-    } catch {
-      prompt("Copy toàn bộ đoạn này dán vào mục plants trong plants.json:", json);
-    }
-  });
-
-  if (items.length > 0) loadSelected();
-}
-
-initData();
+  it.
