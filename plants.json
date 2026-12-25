@@ -1,101 +1,76 @@
 {
   "1": {
-    "title": "Lối Mòn",
-    "subtitle": "Terratopia · 25 × 25 × 35 cm",
+    "title": "Cây Thời Gian",
+    "subtitle": "Terratopia · 20 × 20 × 30 cm",
     "target": "./targets/ho1-tank.mind",
     "photo2d": "./images/ho1-2d.jpg",
     "dotImage": "./images/dot.png",
     "plants": [
-      [
-  {
-    "id": "p1",
-    "name": "Rêu Nhung",
-    "scientific": "Leucobryum glaucum",
-    "note": "Rêu nhung có sợi cực ngắn, mọc dày, sờ mềm mịn như nhung và xanh mướt. Rêu ưa ẩm cao, ánh sáng nhẹ đến vừa, bám đá/gỗ/đất tốt, rất hợp làm nền cho terrarium và tiểu cảnh.",
-    "x": -0.26,
-    "y": 0.085,
-    "z": -0.04,
-    "x2d": 30,
-    "y2d": 30
-  },
-  {
-    "id": "p2",
-    "name": "Begonia",
-    "scientific": "Begonia",
-    "note": "Begonia mini có dáng thấp, tán gọn, lá bất đối xứng với bề mặt nhung mịn, ánh kim hoặc vân chấm nổi bật. Cây lớn chậm, giữ form tốt, ưa độ ẩm cao, ánh sáng nhẹ và giá thể thoáng nước trong terrarium.",
-    "x": -0.22,
-    "y": -0.41,
-    "z": -0.03,
-    "x2d": 32,
-    "y2d": 48
-  },
-  {
-    "id": "p3",
-    "name": "Dương Xỉ Mini ",
-    "scientific": "Bolbitis spp.",
-    "note": "Dương xỉ mini có dáng bụi nhỏ gọn, lá kép lông chim mảnh, xanh mướt và giữ dáng tốt. Cây ưa độ ẩm cao, ánh sáng tán xạ nhẹ đến vừa, bám đá/lũa hoặc trồng nền tơi xốp thoáng nước rất hợp trong terrarium kín/bán kín.",
-    "x": -0.2,
-    "y": -0.18,
-    "z": -0.02,
-    "x2d": 34,
-    "y2d": 65
-  },
-  {
-    "id": "p4",
-    "name": "Dương Xỉ Ngọc Trai",
-    "scientific": "Pellaea rotundifolia",
-    "note": "Lá tròn nhỏ xíu, xanh bóng và xếp dọc theo thân dây mảnh nhìn như chuỗi hạt ngọc; cây mọc bò hoặc rủ nhẹ, lớn chậm và giữ dáng rất gọn.Ưa độ ẩm cao, ánh sáng tán xạ nhẹ đến vừa, bám đá/lũa ẩm hoặc giá thể tơi xốp thoáng nước.",
-    "x": -0.405,
-    "y": -0.205,
-    "z": 0,
-    "x2d": 42,
-    "y2d": 76
-  },
-  {
-    "id": "p5",
-    "name": "Rêu Nhung",
-    "scientific": "Tên khoa học 5",
-    "note": "Mô tả loài cây 5.",
-    "x": 0.085,
-    "y": 0.2,
-    "z": 0.2,
-    "x2d": 66,
-    "y2d": 28
-  },
-  {
-    "id": "p6",
-    "name": "Dương Xỉ Mini",
-    "scientific": "Tên khoa học 6",
-    "note": "Mô tả loài cây 6.",
-    "x": 0.24,
-    "y": -0.07,
-    "z": -0.03,
-    "x2d": 70,
-    "y2d": 46
-  },
-  {
-    "id": "p7",
-    "name": "",
-    "scientific": "Strawberry Begonia",
-    "note": "Mô tả loài cây 7.",
-    "x": 0.22,
-    "y": -0.415,
-    "z": -0.02,
-    "x2d": 68,
-    "y2d": 64
-  },
-  {
-    "id": "p8",
-    "name": "Môn Trắng",
-    "scientific": "Tên khoa học 8",
-    "note": "Mô tả loài cây 8.",
-    "x": 0.36,
-    "y": -0.225,
-    "z": 0,
-    "x2d": 60,
-    "y2d": 76
-  }
-]]
+      {
+        "id": "p1",
+        "name": "Tên loài cây 1",
+        "scientific": "Tên khoa học 1",
+        "note": "Mô tả đặc điểm và ý nghĩa của loài cây 1 trong hồ.",
+        "x": -0.26, "y": 0.34, "z": -0.04,
+        "x2d": 30, "y2d": 30
+      },
+      {
+        "id": "p2",
+        "name": "Tên loài cây 2",
+        "scientific": "Tên khoa học 2",
+        "note": "Mô tả loài cây 2.",
+        "x": -0.22, "y": 0.08, "z": -0.03,
+        "x2d": 32, "y2d": 48
+      },
+      {
+        "id": "p3",
+        "name": "Tên loài cây 3",
+        "scientific": "Tên khoa học 3",
+        "note": "Mô tả loài cây 3.",
+        "x": -0.20, "y": -0.18, "z": -0.02,
+        "x2d": 34, "y2d": 65
+      },
+      {
+        "id": "p4",
+        "name": "Tên loài cây 4",
+        "scientific": "Tên khoa học 4",
+        "note": "Mô tả loài cây 4.",
+        "x": -0.10, "y": -0.36, "z": 0.0,
+        "x2d": 42, "y2d": 76
+      },
+      {
+        "id": "p5",
+        "name": "Tên loài cây 5",
+        "scientific": "Tên khoa học 5",
+        "note": "Mô tả loài cây 5.",
+        "x": 0.18, "y": 0.36, "z": -0.04,
+        "x2d": 66, "y2d": 28
+      },
+      {
+        "id": "p6",
+        "name": "Tên loài cây 6",
+        "scientific": "Tên khoa học 6",
+        "note": "Mô tả loài cây 6.",
+        "x": 0.24, "y": 0.12, "z": -0.03,
+        "x2d": 70, "y2d": 46
+      },
+      {
+        "id": "p7",
+        "name": "Tên loài cây 7",
+        "scientific": "Tên khoa học 7",
+        "note": "Mô tả loài cây 7.",
+        "x": 0.22, "y": -0.14, "z": -0.02,
+        "x2d": 68, "y2d": 64
+      },
+      {
+        "id": "p8",
+        "name": "Tên loài cây 8",
+        "scientific": "Tên khoa học 8",
+        "note": "Mô tả loài cây 8.",
+        "x": 0.12, "y": -0.36, "z": 0.0,
+        "x2d": 60, "y2d": 76
+      }
+    ]
   },
   "2": {
     "title": "Tên Hồ 2",
