@@ -49,3 +49,44 @@
     <h2 id="cardName"></h2>
     <p id="cardSci" class="card-sci"></p>
     <p id="cardNote" class="card-note"></p>
+  </aside>
+
+  <section id="debugPanel" hidden>
+    <div class="debug-row">
+      <select id="dbgSelect"></select>
+      <button id="dbgCopy" type="button">Copy JSON</button>
+    </div>
+    <label>X (trái ↔ phải): <span id="valX">0</span>
+      <input id="slX" type="range" min="-0.70" max="0.70" step="0.005" />
+    </label>
+    <label>Y (dưới ↕ trên): <span id="valY">0</span>
+      <input id="slY" type="range" min="-0.90" max="0.90" step="0.005" />
+    </label>
+    <label>Z (gần kính ↔ sâu trong hồ): <span id="valZ">0</span>
+      <input id="slZ" type="range" min="-1.20" max="0.20" step="0.005" />
+    </label>
+  </section>
+
+  <div id="startScreen">
+    <div class="start-box">
+      <p class="eyebrow">TERRATOPIA · WEBAR</p>
+      <h1 id="startTitle">Đang tải...</h1>
+      <p class="start-desc">Hướng camera vào mặt trước hồ kính, chạm vào từng biểu tượng trên thực vật để xem tên và câu chuyện của từng loài cây.</p>
+      <button id="startBtn" class="primary-btn" type="button" disabled>Mở Camera AR</button>
+      <button id="open2DStartBtn" class="ghost-btn" type="button">Xem sơ đồ 2D (không cần camera)</button>
+      <p id="statusText" class="status-text"></p>
+    </div>
+  </div>
+
+  <div id="inAppWarning" hidden>
+    <div class="warn-box">
+      <h2>Hãy mở bằng Safari hoặc Chrome</h2>
+      <p>Bạn đang mở trong trình duyệt nội bộ (Zalo / Facebook / Messenger) nên camera AR có thể bị chặn.</p>
+      <p>Bấm nút <strong>⋯</strong> ở góc màn hình → chọn <strong>Mở bằng trình duyệt</strong> để trải nghiệm mượt nhất.</p>
+      <button id="dismissWarnBtn" class="primary-btn" type="button">Tôi vẫn muốn thử tại đây</button>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
