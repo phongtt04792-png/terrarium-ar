@@ -2,7 +2,7 @@
   --dot-size: 30px;        /* Kích thước mẫu chấm dot.png trên màn hình */
   --stroke-color: #f2f2ef; /* Màu đường stroke chạy ra */
   --stroke-width: 1.5;     /* Độ dày nét stroke */
-  --accent-color: #9af0ad; /* Màu nhấn vòng sáng & chữ tiêu đề (có thể đổi #026438 hoặc #f2f2ef) */
+  --accent-color: #9af0ad; /* Màu nhấn vòng sáng & tiêu đề */
 }
 
 * {
@@ -36,7 +36,6 @@ html, body {
   z-index: 8;
   background: #0d130f;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding-top: 64px;
@@ -50,16 +49,6 @@ html, body {
   height: auto;
   display: block;
 }
-.fallback-error {
-  margin: 12px 20px 0;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.72);
-  color: #f6c478;
-  font-size: 13px;
-  text-align: center;
-}
-.fallback-error[hidden] { display: none; }
 
 #svgLayer {
   z-index: 12;
@@ -183,4 +172,10 @@ html, body {
 
 #hudTop {
   position: fixed;
-  top: 0; left: 0; right: 0
+  top: 0; left: 0; right: 0;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(12px, env(safe-area-inset-top)) 1
