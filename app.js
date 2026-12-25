@@ -480,4 +480,32 @@ function setupDebugPanel() {
   };
 
   const applySliders = () => {
-    const it = items.find((i) => i.data.id === select.value
+    const it = items.find((i) => i.data.id === select.value);
+    if (!it) return;
+    it.data.x = parseFloat(slX.value);
+    it.data.y = parseFloat(slY.value);
+    it.data.z = parseFloat(slZ.value);
+    valX.textContent = it.data.x.toFixed(3);
+    valY.textContent = it.data.y.toFixed(3);
+    valZ.textContent = it.data.z.toFixed(3);
+    it.node.position.set(it.data.x, it.data.y, it.data.z);
+  };
+
+  select.addEventListener("change", loadSelected);
+  [slX, slY, slZ].forEach((s) => s.addEventListener("input", applySliders));
+
+  el("dbgCopy").addEventListener("click", async () => {
+    const json = JSON.stringify(items.map((i) => i.data), null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      el("dbgCopy").textContent = "Đã copy!";
+      setTimeout(() => (el("dbgCopy").textContent = "Copy JSON"), 1500);
+    } catch {
+      prompt("Copy toàn bộ đoạn này dán vào mục plants trong plants.json:", json);
+    }
+  });
+
+  if (items.length > 0) loadSelected();
+}
+
+initData();
