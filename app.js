@@ -11,12 +11,9 @@ const freezeCanvas = el("freezeCanvas");
 const fallback2D = el("fallback2D");
 const fallbackImg = el("fallbackImg");
 const svgLayer = el("svgLayer");
-const labelsLayer = el("labelsLayer");
+const dotsLayer = el("dotsLayer");
 const hudTop = el("hudTop");
 const scanHint = el("scanHint");
-const scanFrame = el("scanFrame");
-const scanHintText = el("scanHintText");
-const skipQrBtn = el("skipQrBtn");
 const startScreen = el("startScreen");
 const startBtn = el("startBtn");
 const open2DStartBtn = el("open2DStartBtn");
@@ -34,16 +31,13 @@ let isTracking = false;
 let isFrozen = false;
 let is2DMode = false;
 let arStarted = false;
-let step = "scan-qr"; // "scan-qr" -> "aim-plants"
-let lastQrCheck = 0;
 let syncDebugUI = null;
+let lastFrameTime = performance.now();
 
 const tmpVec = new THREE.Vector3();
 const SVG_NS = "http://www.w3.org/2000/svg";
-const qrCanvas = document.createElement("canvas");
-const qrCtx = qrCanvas.getContext("2d", { willReadFrequently: true });
 
-// 1. Cảnh báo nếu khách mở từ Zalo / Facebook / Messenger
+// 1. Cảnh báo nếu khách mở trong Zalo / Facebook / Messenger
 const isInApp = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line|TikTok|BytedanceWebview|MicroMessenger/i.test(
   navigator.userAgent || ""
 );
@@ -67,95 +61,110 @@ async function initData() {
     el("tankSubtitle").textContent = tankData.subtitle;
     fallbackImg.src = tankData.photo2d;
     startBtn.disabled = false;
+
     buildOverlayElements();
     if (isDebug) setupDebugPanel();
+    requestAnimationFrame(animateOverlay);
   } catch (err) {
-    statusText.textContent = "Lỗi đọc file plants.json (kiểm tra lại dấu phẩy hoặc dấu ngoặc trong file).";
+    statusText.textContent = "Lỗi đọc file plants.json (kiểm tra dấu phẩy hoặc dấu ngoặc).";
     console.error(err);
   }
 }
 
-// 3. Tạo nhãn tên (4 trái + 4 phải) và đường stroke SVG
+// 3. Tạo 8 chấm theo mẫu thiết kế (dot.png) và 8 đường stroke ẩn
 function buildOverlayElements() {
   svgLayer.innerHTML = "";
-  labelsLayer.innerHTML = "";
+  dotsLayer.innerHTML = "";
+  const dotImgSrc = tankData.dotImage || "./images/dot.png";
+
   items = tankData.plants.map((p) => {
     const lineEl = document.createElementNS(SVG_NS, "polyline");
     lineEl.setAttribute("class", "callout-line");
+    lineEl.style.opacity = "0";
 
-    const dotOuter = document.createElementNS(SVG_NS, "circle");
-    dotOuter.setAttribute("class", "callout-dot-outer");
-    dotOuter.setAttribute("r", "7");
+    const endDot = document.createElementNS(SVG_NS, "circle");
+    endDot.setAttribute("class", "callout-end-dot");
+    endDot.setAttribute("r", "3");
+    endDot.style.opacity = "0";
 
-    const dotInner = document.createElementNS(SVG_NS, "circle");
-    dotInner.setAttribute("class", "callout-dot-inner");
-    dotInner.setAttribute("r", "2.6");
+    svgLayer.append(lineEl, endDot);
 
-    svgLayer.append(lineEl, dotOuter, dotInner);
+    const dotBtn = document.createElement("button");
+    dotBtn.type = "button";
+    dotBtn.className = "plant-dot";
+    dotBtn.setAttribute("aria-label", p.name);
 
-    const labelEl = document.createElement("button");
-    labelEl.type = "button";
-    labelEl.className = `plant-label ${p.side}`;
-    labelEl.textContent = p.name;
+    const pulse = document.createElement("span");
+    pulse.className = "dot-pulse";
 
-    const topPercent = 20 + (p.slot ?? 0) * 13;
-    labelEl.style.top = `${topPercent}%`;
-    if (p.side === "left") labelEl.style.left = "8px";
-    else labelEl.style.right = "8px";
+    const fallback = document.createElement("span");
+    fallback.className = "dot-fallback";
+    fallback.hidden = true;
 
-    labelEl.addEventListener("click", () => selectPlant(p.id));
-    labelsLayer.appendChild(labelEl);
+    const icon = document.createElement("img");
+    icon.className = "dot-icon";
+    icon.src = dotImgSrc;
+    icon.alt = "";
+    icon.onerror = () => {
+      icon.hidden = true;
+      fallback.hidden = false;
+    };
+
+    dotBtn.append(pulse, icon, fallback);
+
+    if (isDebug) {
+      const tag = document.createElement("span");
+      tag.className = "dot-debug-tag";
+      tag.textContent = p.name;
+      dotBtn.appendChild(tag);
+    }
+
+    dotBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectPlant(p.id);
+    });
+    dotsLayer.appendChild(dotBtn);
 
     return {
       data: p,
       node: new THREE.Object3D(),
       lineEl,
-      dotOuter,
-      dotInner,
-      labelEl,
+      endDot,
+      dotBtn,
       sx: null,
       sy: null,
+      strokeProgress: 0, // 0 = thu gọn hoàn toàn, 1 = kéo dài hết cỡ
     };
   });
+
   setOverlayVisible(false);
 }
 
 function setOverlayVisible(visible) {
-  const op = visible ? "1" : "0";
-  svgLayer.style.opacity = op;
-  labelsLayer.style.opacity = op;
-  labelsLayer.style.pointerEvents = visible ? "auto" : "none";
+  svgLayer.classList.toggle("is-visible", visible);
+  dotsLayer.classList.toggle("is-visible", visible);
+  if (!visible && !isDebug) {
+    selectPlant(null);
+  }
 }
 
-function drawCallout(item, sx, sy) {
-  const r = item.labelEl.getBoundingClientRect();
-  const isLeft = item.data.side === "left";
-  const lx = isLeft ? r.right : r.left;
-  const ly = r.top + r.height / 2;
-  const stubX = isLeft ? lx + 12 : lx - 12;
-
-  item.lineEl.setAttribute("points", `${lx},${ly} ${stubX},${ly} ${sx},${sy}`);
-  item.dotOuter.setAttribute("cx", sx);
-  item.dotOuter.setAttribute("cy", sy);
-  item.dotInner.setAttribute("cx", sx);
-  item.dotInner.setAttribute("cy", sy);
-}
-
+// 4. Chọn chấm -> mở đường stroke mới & tự thu đường stroke cũ
 function selectPlant(id) {
-  selectedId = !isDebug && selectedId === id ? null : id;
+  if (id === null) {
+    selectedId = null;
+  } else {
+    selectedId = !isDebug && selectedId === id ? null : id;
+  }
+
   items.forEach((it) => {
     const active = it.data.id === selectedId;
     const dimmed = selectedId !== null && !active;
-    it.labelEl.classList.toggle("is-active", active);
-    it.labelEl.classList.toggle("is-dimmed", dimmed);
-    it.lineEl.classList.toggle("is-active", active);
-    it.lineEl.classList.toggle("is-dimmed", dimmed);
-    it.dotOuter.classList.toggle("is-dimmed", dimmed);
-    it.dotInner.classList.toggle("is-dimmed", dimmed);
+    it.dotBtn.classList.toggle("is-active", active);
+    it.dotBtn.classList.toggle("is-dimmed", dimmed);
   });
 
-  if (isDebug && syncDebugUI && selectedId) {
-    syncDebugUI(selectedId);
+  if (isDebug) {
+    if (syncDebugUI && selectedId) syncDebugUI(selectedId);
     return;
   }
 
@@ -164,67 +173,114 @@ function selectPlant(id) {
     el("cardName").textContent = found.name;
     el("cardSci").textContent = found.scientific;
     el("cardNote").textContent = found.note;
-    plantCard.hidden = false;
+    plantCard.classList.add("is-open");
   } else {
-    plantCard.hidden = true;
+    plantCard.classList.remove("is-open");
   }
 }
 
-el("closeCard").addEventListener("click", () => {
-  if (selectedId) selectPlant(selectedId);
+el("closeCard").addEventListener("click", (e) => {
+  e.stopPropagation();
+  selectPlant(null);
 });
 
-// 4. Quản lý 2 bước: Quét QR chân hồ -> Lia lên thảm thực vật
-function setStep(nextStep) {
-  step = nextStep;
-  if (step === "scan-qr") {
-    scanFrame.className = "scan-frame qr-box";
-    scanHintText.innerHTML = "Đưa camera lại gần mã QR ở chân hồ";
-    skipQrBtn.hidden = false;
-    freezeBtn.hidden = true;
-    scanHint.hidden = false;
-    setOverlayVisible(false);
+// Chạm ra khoảng trống trên màn hình để thu stroke & đóng thẻ
+document.addEventListener("click", (e) => {
+  if (isDebug || !selectedId) return;
+  if (e.target.closest(".plant-dot, #plantCard, #hudTop, #debugPanel, #startScreen, #inAppWarning")) {
+    return;
+  }
+  selectPlant(null);
+});
+
+// 5. Vòng lặp 60fps: cập nhật vị trí 8 chấm + kéo/thu đường stroke mượt
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+function updateStroke(it, dt, cardRect) {
+  const target = it.data.id === selectedId && !isDebug ? 1 : 0;
+  const speed = 1 / 0.36; // 0.36 giây để chạy ra hoặc thu lại
+
+  if (it.strokeProgress < target) {
+    it.strokeProgress = Math.min(target, it.strokeProgress + dt * speed);
+  } else if (it.strokeProgress > target) {
+    it.strokeProgress = Math.max(target, it.strokeProgress - dt * speed);
+  }
+
+  if (it.strokeProgress <= 0.005 || it.sx === null || it.sy === null) {
+    it.lineEl.style.opacity = "0";
+    it.endDot.style.opacity = "0";
+    return;
+  }
+
+  const eased = easeInOutCubic(it.strokeProgress);
+  const sx = it.sx;
+  const sy = it.sy;
+  const minX = cardRect.left + 26;
+  const maxX = cardRect.right - 26;
+  const endY = cardRect.top;
+
+  let pointsStr = "";
+  let endX = clamp(sx, minX, maxX);
+  let len = 0;
+
+  if (sy < endY - 22) {
+    // Gãy góc 45 độ tinh tế rồi đi thẳng xuống mép trên thẻ thông tin
+    const dy = endY - sy;
+    const bend = Math.min(34, dy * 0.32);
+    const dir = sx < window.innerWidth / 2 ? 1 : -1;
+    const midX = clamp(sx + dir * bend, minX, maxX);
+    const midY = sy + bend;
+    endX = midX;
+
+    len = Math.hypot(midX - sx, midY - sy) + Math.hypot(endX - midX, endY - midY);
+    pointsStr = `${sx},${sy} ${midX},${midY} ${endX},${endY}`;
   } else {
-    scanFrame.className = "scan-frame tank-box";
-    scanHintText.innerHTML = "Đã nhận diện hồ ✓<br/>Hãy lia camera lên thảm thực vật ↑";
-    skipQrBtn.hidden = true;
-    freezeBtn.hidden = is2DMode;
-    if (isTracking && !is2DMode) {
-      scanHint.hidden = true;
-      setOverlayVisible(true);
-    } else if (!is2DMode) {
-      scanHint.hidden = false;
-      setOverlayVisible(false);
+    len = Math.hypot(endX - sx, endY - sy);
+    pointsStr = `${sx},${sy} ${endX},${endY}`;
+  }
+
+  it.lineEl.setAttribute("points", pointsStr);
+  it.lineEl.style.opacity = "1";
+  it.lineEl.style.strokeDasharray = `${len}`;
+  it.lineEl.style.strokeDashoffset = `${len * (1 - eased)}`;
+
+  it.endDot.setAttribute("cx", endX);
+  it.endDot.setAttribute("cy", endY);
+  it.endDot.style.opacity = eased > 0.88 ? "1" : "0";
+}
+
+function animateOverlay(now) {
+  const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+
+  if (is2DMode) {
+    const r = fallbackImg.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      items.forEach((it) => {
+        it.sx = r.left + (it.data.x2d / 100) * r.width;
+        it.sy = r.top + (it.data.y2d / 100) * r.height;
+      });
     }
   }
-}
 
-skipQrBtn.addEventListener("click", () => setStep("aim-plants"));
-
-function checkQrFrame(video) {
-  if (!window.jsQR || !video || video.readyState < 2 || !video.videoWidth) return;
-  const now = performance.now();
-  if (now - lastQrCheck < 200) return;
-  lastQrCheck = now;
-
-  const w = 480;
-  const h = Math.round((video.videoHeight / video.videoWidth) * w);
-  qrCanvas.width = w;
-  qrCanvas.height = h;
-  qrCtx.drawImage(video, 0, 0, w, h);
-
-  const imgData = qrCtx.getImageData(0, 0, w, h);
-  const code = window.jsQR(imgData.data, imgData.width, imgData.height, {
-    inversionAttempts: "attemptBoth", // Đọc được cả QR trắng trên nền tối
+  const cardRect = plantCard.getBoundingClientRect();
+  items.forEach((it) => {
+    if (it.sx !== null && it.sy !== null) {
+      it.dotBtn.style.transform = `translate3d(${it.sx}px, ${it.sy}px, 0) translate(-50%, -50%)`;
+      updateStroke(it, dt, cardRect);
+    }
   });
 
-  if (code && code.data && (code.data.includes("http") || code.data.includes("ho="))) {
-    if (navigator.vibrate) navigator.vibrate(40);
-    setStep("aim-plants");
-  }
+  requestAnimationFrame(animateOverlay);
 }
 
-// 5. Khởi chạy WebAR (chạy mượt trên cả Safari iOS và Chrome Android)
+// 6. Khởi động Camera WebAR (MindAR + Three.js)
 async function startAR() {
   startBtn.disabled = true;
   statusText.textContent = "Đang nạp dữ liệu & mở camera...";
@@ -239,7 +295,7 @@ async function startAR() {
       filterMinCF: 0.0005,
       filterBeta: 0.005,
       warmupTolerance: 4,
-      missTolerance: 8,
+      missTolerance: 10,
     });
 
     const { renderer, scene, camera } = mindarThree;
@@ -253,7 +309,7 @@ async function startAR() {
     anchor.onTargetFound = () => {
       isTracking = true;
       items.forEach((it) => { it.sx = null; it.sy = null; });
-      if (!is2DMode && step === "aim-plants") {
+      if (!is2DMode) {
         scanHint.hidden = true;
         setOverlayVisible(true);
       }
@@ -261,9 +317,8 @@ async function startAR() {
 
     anchor.onTargetLost = () => {
       isTracking = false;
-      if (!isFrozen && !is2DMode && step === "aim-plants") {
+      if (!isFrozen && !is2DMode) {
         setOverlayVisible(false);
-        scanHintText.innerHTML = "Hãy đưa camera hướng vào mặt trước thảm thực vật";
         scanHint.hidden = false;
       }
     };
@@ -272,20 +327,12 @@ async function startAR() {
     arStarted = true;
     startScreen.hidden = true;
     hudTop.hidden = false;
-
-    const arVideo = arContainer.querySelector("video");
-    setStep(isDebug ? "aim-plants" : "scan-qr");
+    scanHint.hidden = false;
 
     const smoothFactor = 0.28;
     renderer.setAnimationLoop(() => {
       renderer.render(scene, camera);
-
-      if (step === "scan-qr" && !is2DMode && !isFrozen) {
-        checkQrFrame(arVideo);
-        return;
-      }
-
-      if (isTracking && !isFrozen && !is2DMode && step === "aim-plants") {
+      if (isTracking && !isFrozen && !is2DMode) {
         scene.updateMatrixWorld(true);
         const cRect = renderer.domElement.getBoundingClientRect();
         items.forEach((it) => {
@@ -302,20 +349,19 @@ async function startAR() {
             it.sx += (rawX - it.sx) * smoothFactor;
             it.sy += (rawY - it.sy) * smoothFactor;
           }
-          drawCallout(it, it.sx, it.sy);
         });
       }
     });
   } catch (err) {
     console.error(err);
-    statusText.textContent = "Không mở được camera. Hãy kiểm tra quyền Camera hoặc bấm Xem sơ đồ 2D.";
+    statusText.textContent = "Không mở được camera. Kiểm tra quyền Camera hoặc bấm Xem sơ đồ 2D.";
     startBtn.disabled = false;
   }
 }
 
-// 6. Nút Ghim hình
+// 7. Nút Ghim hình (khách đứng yên màn hình để thoải mái bấm lần lượt 8 chấm)
 freezeBtn.addEventListener("click", () => {
-  if (!arStarted || is2DMode || step !== "aim-plants") return;
+  if (!arStarted || is2DMode) return;
   if (!isFrozen) {
     const video = arContainer.querySelector("video");
     if (!video || !isTracking) return;
@@ -344,17 +390,7 @@ freezeBtn.addEventListener("click", () => {
   }
 });
 
-// 7. Chế độ Sơ đồ 2D dự phòng
-function render2DCallouts() {
-  const r = fallbackImg.getBoundingClientRect();
-  if (!r.width || !r.height) return;
-  items.forEach((it) => {
-    const sx = r.left + (it.data.x2d / 100) * r.width;
-    const sy = r.top + (it.data.y2d / 100) * r.height;
-    drawCallout(it, sx, sy);
-  });
-}
-
+// 8. Chế độ Sơ đồ 2D dự phòng
 function toggle2DMode(forceOn) {
   is2DMode = typeof forceOn === "boolean" ? forceOn : !is2DMode;
   startScreen.hidden = true;
@@ -367,17 +403,12 @@ function toggle2DMode(forceOn) {
     scanHint.hidden = true;
     freezeBtn.hidden = true;
     setOverlayVisible(true);
-    if (fallbackImg.complete && fallbackImg.naturalWidth > 0) {
-      requestAnimationFrame(render2DCallouts);
-    } else {
-      fallbackImg.onload = () => requestAnimationFrame(render2DCallouts);
-    }
   } else {
+    freezeBtn.hidden = false;
     if (!arStarted) {
       startAR();
     } else {
-      freezeBtn.hidden = step !== "aim-plants";
-      const showAR = step === "aim-plants" && (isTracking || isFrozen);
+      const showAR = isTracking || isFrozen;
       setOverlayVisible(showAR);
       scanHint.hidden = showAR;
     }
@@ -387,9 +418,8 @@ function toggle2DMode(forceOn) {
 mode2DBtn.addEventListener("click", () => toggle2DMode());
 open2DStartBtn.addEventListener("click", () => toggle2DMode(true));
 startBtn.addEventListener("click", startAR);
-window.addEventListener("resize", () => { if (is2DMode) render2DCallouts(); });
 
-// 8. Bảng cân chỉnh ẩn (?debug=1)
+// 9. Bảng cân chỉnh vị trí 8 chấm ẩn (?ho=1&debug=1)
 function setupDebugPanel() {
   const panel = el("debugPanel");
   const select = el("dbgSelect");
@@ -443,7 +473,7 @@ function setupDebugPanel() {
       el("dbgCopy").textContent = "Đã copy!";
       setTimeout(() => (el("dbgCopy").textContent = "Copy JSON"), 1500);
     } catch {
-      prompt("Copy toàn bộ đoạn này dán vào mục plants của hồ trong plants.json:", json);
+      prompt("Copy toàn bộ đoạn này dán vào mục plants trong plants.json:", json);
     }
   });
 

@@ -26,11 +26,11 @@
     <img id="fallbackImg" alt="Ảnh hồ terrarium" />
   </div>
 
-  <!-- Lớp vẽ đường stroke và chấm tròn -->
+  <!-- Lớp vẽ đường stroke chạy ra / thu lại -->
   <svg id="svgLayer" xmlns="http://www.w3.org/2000/svg"></svg>
 
-  <!-- Lớp nhãn tên 8 loài cây -->
-  <div id="labelsLayer"></div>
+  <!-- Lớp 8 chấm thiết kế tương tác -->
+  <div id="dotsLayer"></div>
 
   <!-- Thanh tiêu đề trên cùng -->
   <header id="hudTop" hidden>
@@ -39,27 +39,26 @@
       <div id="tankSubtitle" class="hud-sub"></div>
     </div>
     <div class="hud-actions">
-      <button id="freezeBtn" class="pill-btn" type="button" hidden>Ghim hình</button>
+      <button id="freezeBtn" class="pill-btn" type="button">Ghim hình</button>
       <button id="mode2DBtn" class="pill-btn" type="button">Sơ đồ 2D</button>
     </div>
   </header>
 
-  <!-- Khung hướng dẫn 2 bước -->
+  <!-- Khung nhắc soi vào hồ -->
   <div id="scanHint" hidden>
-    <div class="scan-frame qr-box" id="scanFrame"></div>
-    <p id="scanHintText">Đưa camera lại gần mã QR ở chân hồ</p>
-    <button id="skipQrBtn" class="pill-btn" type="button">Bỏ qua bước quét QR</button>
+    <div class="scan-frame"></div>
+    <p>Hướng camera vào mặt trước thảm thực vật<br/>(đứng cách hồ khoảng 35–50 cm)</p>
   </div>
 
-  <!-- Hộp thông tin khi chạm vào tên 1 loài cây -->
-  <aside id="plantCard" hidden>
+  <!-- Thẻ thông tin loài cây (trượt lên khi bấm vào chấm) -->
+  <aside id="plantCard" aria-live="polite">
     <button id="closeCard" type="button" aria-label="Đóng">×</button>
     <h2 id="cardName"></h2>
     <p id="cardSci" class="card-sci"></p>
     <p id="cardNote" class="card-note"></p>
   </aside>
 
-  <!-- Bảng kéo chỉnh tọa độ ẩn (chỉ hiện khi thêm &debug=1 vào link) -->
+  <!-- Bảng kéo chỉnh vị trí 8 chấm ẩn (?ho=1&debug=1) -->
   <section id="debugPanel" hidden>
     <div class="debug-row">
       <select id="dbgSelect"></select>
@@ -81,24 +80,23 @@
     <div class="start-box">
       <p class="eyebrow">TERRATOPIA · WEBAR</p>
       <h1 id="startTitle">Đang tải...</h1>
-      <p class="start-desc">Bước 1: Đưa camera lại gần mã QR ở chân hồ.<br/>Bước 2: Lia nhẹ camera lên thảm thực vật để khám phá tên từng loài cây.</p>
+      <p class="start-desc">Hướng camera vào mặt trước hồ kính, chạm vào từng biểu tượng trên thực vật để xem tên và câu chuyện của từng loài cây.</p>
       <button id="startBtn" class="primary-btn" type="button" disabled>Mở Camera AR</button>
       <button id="open2DStartBtn" class="ghost-btn" type="button">Xem sơ đồ 2D (không cần camera)</button>
       <p id="statusText" class="status-text"></p>
     </div>
   </div>
 
-  <!-- Cảnh báo nếu khách lỡ quét bằng Zalo / Facebook / Messenger -->
+  <!-- Cảnh báo nếu khách lỡ mở bằng Zalo / Facebook / Messenger -->
   <div id="inAppWarning" hidden>
     <div class="warn-box">
       <h2>Hãy mở bằng Safari hoặc Chrome</h2>
       <p>Bạn đang mở trong trình duyệt nội bộ (Zalo / Facebook / Messenger) nên camera AR có thể bị chặn.</p>
-      <p>Bấm nút <strong>⋯</strong> ở góc màn hình → chọn <strong>Mở bằng trình duyệt</strong> để xem mượt nhất.</p>
+      <p>Bấm nút <strong>⋯</strong> ở góc màn hình → chọn <strong>Mở bằng trình duyệt</strong> để trải nghiệm mượt nhất.</p>
       <button id="dismissWarnBtn" class="primary-btn" type="button">Tôi vẫn muốn thử tại đây</button>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

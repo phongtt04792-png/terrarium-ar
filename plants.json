@@ -4,86 +4,71 @@
     "subtitle": "Terratopia · 20 × 20 × 30 cm",
     "target": "./targets/ho1-tank.mind",
     "photo2d": "./images/ho1-2d.jpg",
+    "dotImage": "./images/dot.png",
     "plants": [
       {
         "id": "p1",
-        "name": "dương xỉ mini",
+        "name": "Tên loài cây 1",
         "scientific": "Tên khoa học 1",
-        "note": "Mô tả ngắn đặc tính cây 1.",
-        "side": "left",
-        "slot": 0,
-        "x": -0.25, "y": 0.35, "z": -0.25,
+        "note": "Mô tả đặc điểm và ý nghĩa của loài cây 1 trong hồ.",
+        "x": -0.26, "y": 0.34, "z": -0.25,
         "x2d": 30, "y2d": 30
       },
       {
         "id": "p2",
-        "name": "dương xỉ chân thỏ",
+        "name": "Tên loài cây 2",
         "scientific": "Tên khoa học 2",
-        "note": "Mô tả ngắn đặc tính cây 2.",
-        "side": "left",
-        "slot": 1,
-        "x": -0.22, "y": 0.10, "z": -0.20,
+        "note": "Mô tả loài cây 2.",
+        "x": -0.22, "y": 0.08, "z": -0.20,
         "x2d": 32, "y2d": 48
       },
       {
         "id": "p3",
-        "name": "Rêu nhung",
+        "name": "Tên loài cây 3",
         "scientific": "Tên khoa học 3",
-        "note": "Mô tả ngắn đặc tính cây 3.",
-        "side": "left",
-        "slot": 2,
-        "x": -0.20, "y": -0.15, "z": -0.18,
+        "note": "Mô tả loài cây 3.",
+        "x": -0.20, "y": -0.18, "z": -0.15,
         "x2d": 34, "y2d": 65
       },
       {
         "id": "p4",
-        "name": "Cây 4 (Trái dưới)",
+        "name": "Tên loài cây 4",
         "scientific": "Tên khoa học 4",
-        "note": "Mô tả ngắn đặc tính cây 4.",
-        "side": "left",
-        "slot": 3,
-        "x": -0.15, "y": -0.38, "z": -0.15,
-        "x2d": 38, "y2d": 78
+        "note": "Mô tả loài cây 4.",
+        "x": -0.10, "y": -0.36, "z": -0.10,
+        "x2d": 42, "y2d": 76
       },
       {
         "id": "p5",
-        "name": "Cây 5 (Phải trên)",
+        "name": "Tên loài cây 5",
         "scientific": "Tên khoa học 5",
-        "note": "Mô tả ngắn đặc tính cây 5.",
-        "side": "right",
-        "slot": 0,
-        "x": 0.22, "y": 0.35, "z": -0.25,
-        "x2d": 68, "y2d": 30
+        "note": "Mô tả loài cây 5.",
+        "x": 0.18, "y": 0.36, "z": -0.25,
+        "x2d": 66, "y2d": 28
       },
       {
         "id": "p6",
-        "name": "Cây 6 (Phải giữa 1)",
+        "name": "Tên loài cây 6",
         "scientific": "Tên khoa học 6",
-        "note": "Mô tả ngắn đặc tính cây 6.",
-        "side": "right",
-        "slot": 1,
-        "x": 0.25, "y": 0.10, "z": -0.22,
-        "x2d": 70, "y2d": 48
+        "note": "Mô tả loài cây 6.",
+        "x": 0.24, "y": 0.12, "z": -0.22,
+        "x2d": 70, "y2d": 46
       },
       {
         "id": "p7",
-        "name": "Cây 7 (Phải giữa 2)",
+        "name": "Tên loài cây 7",
         "scientific": "Tên khoa học 7",
-        "note": "Mô tả ngắn đặc tính cây 7.",
-        "side": "right",
-        "slot": 2,
-        "x": 0.20, "y": -0.15, "z": -0.20,
-        "x2d": 66, "y2d": 65
+        "note": "Mô tả loài cây 7.",
+        "x": 0.22, "y": -0.14, "z": -0.18,
+        "x2d": 68, "y2d": 64
       },
       {
         "id": "p8",
-        "name": "Cây 8 (Phải dưới)",
+        "name": "Tên loài cây 8",
         "scientific": "Tên khoa học 8",
-        "note": "Mô tả ngắn đặc tính cây 8.",
-        "side": "right",
-        "slot": 3,
-        "x": 0.18, "y": -0.38, "z": -0.12,
-        "x2d": 62, "y2d": 78
+        "note": "Mô tả loài cây 8.",
+        "x": 0.12, "y": -0.36, "z": -0.10,
+        "x2d": 60, "y2d": 76
       }
     ]
   },
@@ -92,26 +77,15 @@
     "subtitle": "Terratopia · Kích thước hồ 2",
     "target": "./targets/ho2-tank.mind",
     "photo2d": "./images/ho2-2d.jpg",
+    "dotImage": "./images/dot.png",
     "plants": [
       {
         "id": "p1",
         "name": "Loài cây mẫu 1",
         "scientific": "Tên khoa học",
-        "note": "Nhân bản khối ngoặc nhọn này tối đa 8 lần cho hồ 2.",
-        "side": "left",
-        "slot": 0,
-        "x": -0.20, "y": 0.20, "z": -0.20,
-        "x2d": 35, "y2d": 40
-      },
-      {
-        "id": "p2",
-        "name": "Loài cây mẫu 2",
-        "scientific": "Tên khoa học",
-        "note": "Chỉnh side thành right và slot từ 0 đến 3 cho cột bên phải.",
-        "side": "right",
-        "slot": 0,
-        "x": 0.20, "y": 0.20, "z": -0.20,
-        "x2d": 65, "y2d": 40
+        "note": "Nhân bản khối ngoặc nhọn này theo đúng số lượng cây trong hồ 2.",
+        "x": -0.15, "y": 0.15, "z": -0.20,
+        "x2d": 40, "y2d": 45
       }
     ]
   },
@@ -120,26 +94,15 @@
     "subtitle": "Terratopia · Kích thước hồ 3",
     "target": "./targets/ho3-tank.mind",
     "photo2d": "./images/ho3-2d.jpg",
+    "dotImage": "./images/dot.png",
     "plants": [
       {
         "id": "p1",
         "name": "Loài cây mẫu 1",
         "scientific": "Tên khoa học",
-        "note": "Nhân bản khối ngoặc nhọn này tối đa 8 lần cho hồ 3.",
-        "side": "left",
-        "slot": 0,
-        "x": -0.20, "y": 0.20, "z": -0.20,
-        "x2d": 35, "y2d": 40
-      },
-      {
-        "id": "p2",
-        "name": "Loài cây mẫu 2",
-        "scientific": "Tên khoa học",
-        "note": "Chỉnh side thành right và slot từ 0 đến 3 cho cột bên phải.",
-        "side": "right",
-        "slot": 0,
-        "x": 0.20, "y": 0.20, "z": -0.20,
-        "x2d": 65, "y2d": 40
+        "note": "Nhân bản khối ngoặc nhọn này theo đúng số lượng cây trong hồ 3.",
+        "x": 0.15, "y": 0.15, "z": -0.20,
+        "x2d": 60, "y2d": 45
       }
     ]
   }
