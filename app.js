@@ -322,7 +322,21 @@ async function startAR() {
         scanHint.hidden = false;
       }
     };
-
+// Ép camera WebAR mở ở độ phân giải HD (giảm mờ vỡ hạt)
+    if (!window._arCamUpgraded && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      window._arCamUpgraded = true;
+      const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = (constraints) => {
+        if (constraints && constraints.video && typeof constraints.video === "object") {
+          constraints.video = {
+            ...constraints.video,
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          };
+        }
+        return origGetUserMedia(constraints);
+      };
+    }
     await mindarThree.start();
     arStarted = true;
     startScreen.hidden = true;
