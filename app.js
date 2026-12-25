@@ -34,6 +34,14 @@ let arStarted = false;
 let syncDebugUI = null;
 let lastFrameTime = performance.now();
 
+let arScene = null;
+let arCamera = null;
+let arRenderer = null;
+let arAnchor = null;
+let frozenAnchorMatrix = null;
+let frozenViewProjMatrix = null;
+let frozenCRect = null;
+
 const tmpVec = new THREE.Vector3();
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -133,7 +141,7 @@ function buildOverlayElements() {
       dotBtn,
       sx: null,
       sy: null,
-      openDir: p.x >= 0 ? -1 : 1, // Phải -> sổ trái (-1), Trái -> sổ phải (1)
+      openDir: p.x >= 0 ? -1 : 1,
       strokeProgress: 0,
     };
   });
@@ -172,7 +180,6 @@ function selectPlant(id) {
   if (selectedId) {
     const item = items.find((it) => it.data.id === selectedId);
     const found = item.data;
-    // Khóa hướng mở ngay lúc bấm: dot bên phải -> sổ trái (-1), dot bên trái -> sổ phải (1)
     if (item.sx !== null) {
       item.openDir = item.sx >= window.innerWidth / 2 ? -1 : 1;
     } else {
@@ -231,16 +238,14 @@ function updateStroke(it, dt, vw, vh, cardW, cardH) {
   const sy = it.sy;
   const centerX = vw / 2;
 
-  // Chỉ đổi chiều nếu dot vượt qua tâm màn hình rõ rệt (>45px) để chống giật lật
   if (isActive) {
     if (sx > centerX + 45) it.openDir = -1;
     else if (sx < centerX - 45) it.openDir = 1;
   }
 
-  const dir = it.openDir; // -1: sổ sang trái, 1: sổ sang phải
-  const vDir = sy > vh * 0.58 ? -1 : 1; // Dot ở dưới thấp thì ziczac hướng lên trên
+  const dir = it.openDir;
+  const vDir = sy > vh * 0.58 ? -1 : 1;
 
-  // Tọa độ đường ziczac ngắn (tổng vươn ngang ~52px)
   const p1x = sx + dir * 14;
   const p1y = sy + vDir * 12;
   const p2x = sx + dir * 25;
@@ -250,7 +255,6 @@ function updateStroke(it, dt, vw, vh, cardW, cardH) {
   let endX = sx + dir * 52;
   let endY = p3y;
 
-  // Căn vị trí thẻ thông tin nổi ngay đầu mũi stroke
   const idealCardX = dir === 1 ? endX : endX - cardW;
   const clampedCardX = clamp(idealCardX, 12, Math.max(12, vw - cardW - 12));
   const fitsBeside = Math.abs(idealCardX - clampedCardX) < 12;
@@ -259,12 +263,10 @@ function updateStroke(it, dt, vw, vh, cardW, cardH) {
   let cardY;
 
   if (fitsBeside) {
-    // Đủ khoảng trống hai bên -> mũi ziczac cắm thẳng vào cạnh bên của thẻ
     cardY = clamp(endY - 22, 68, Math.max(68, vh - cardH - 16));
     endX = dir === 1 ? cardX : cardX + cardW;
     endY = clamp(p3y, cardY + 14, cardY + cardH - 14);
   } else {
-    // Dot nằm gần giữa màn hình -> thẻ đặt gọn ngay trên/dưới mũi ziczac
     endX = clamp(sx + dir * 48, cardX + 18, cardX + cardW - 18);
     if (vDir > 0) {
       cardY = clamp(sy + 26, 68, Math.max(68, vh - cardH - 16));
@@ -351,6 +353,9 @@ async function startAR() {
   startBtn.disabled = true;
   statusText.textContent = "Đang nạp dữ liệu & mở camera...";
   arContainer.innerHTML = "";
+  frozenAnchorMatrix = null;
+  frozenViewProjMatrix = null;
+  frozenCRect = null;
 
   try {
     mindarThree = new MindARThree({
@@ -367,6 +372,10 @@ async function startAR() {
 
     const { renderer, scene, camera } = mindarThree;
     const anchor = mindarThree.addAnchor(0);
+    arRenderer = renderer;
+    arScene = scene;
+    arCamera = camera;
+    arAnchor = anchor;
 
     items.forEach((it) => {
       it.node.position.set(it.data.x, it.data.y, it.data.z);
@@ -429,8 +438,8 @@ async function startAR() {
     hudTop.hidden = false;
     scanHint.hidden = false;
 
-    const smoothFactor = 0.12;
-    const deadzone = 2.5;
+    const smoothFactor = isDebug ? 1 : 0.12;
+    const deadzone = isDebug ? 0 : 2.5;
     renderer.setAnimationLoop(() => {
       renderer.render(scene, camera);
       if (isTracking && !isFrozen && !is2DMode) {
@@ -465,7 +474,7 @@ async function startAR() {
   }
 }
 
-// 7. Nút Ghim hình
+// 7. Nút Ghim hình (lưu lại ma trận để kéo X/Y/Z trực tiếp khi ảnh đứng yên)
 freezeBtn.addEventListener("click", () => {
   if (!arStarted || is2DMode) return;
   if (!isFrozen) {
@@ -482,6 +491,17 @@ freezeBtn.addEventListener("click", () => {
     ctx.drawImage(video, vRect.left, vRect.top, vRect.width, vRect.height);
     freezeCanvas.hidden = false;
     isFrozen = true;
+    if (arScene && arCamera && arAnchor && arRenderer) {
+      arScene.updateMatrixWorld(true);
+      arCamera.updateMatrixWorld(true);
+      arCamera.matrixWorldInverse.copy(arCamera.matrixWorld).invert();
+      frozenAnchorMatrix = arAnchor.group.matrixWorld.clone();
+      frozenViewProjMatrix = new THREE.Matrix4().multiplyMatrices(
+        arCamera.projectionMatrix,
+        arCamera.matrixWorldInverse
+      );
+      frozenCRect = arRenderer.domElement.getBoundingClientRect();
+    }
     freezeBtn.textContent = "Tiếp tục quét";
     freezeBtn.classList.add("active");
     setOverlayVisible(true);
@@ -489,6 +509,9 @@ freezeBtn.addEventListener("click", () => {
   } else {
     freezeCanvas.hidden = true;
     isFrozen = false;
+    frozenAnchorMatrix = null;
+    frozenViewProjMatrix = null;
+    frozenCRect = null;
     freezeBtn.textContent = "Ghim hình";
     freezeBtn.classList.remove("active");
     if (!isTracking) {
@@ -577,6 +600,17 @@ function setupDebugPanel() {
     valY.textContent = it.data.y.toFixed(3);
     valZ.textContent = it.data.z.toFixed(3);
     it.node.position.set(it.data.x, it.data.y, it.data.z);
+
+    if (isFrozen && !is2DMode && frozenAnchorMatrix && frozenViewProjMatrix && frozenCRect) {
+      tmpVec
+        .set(it.data.x, it.data.y, it.data.z)
+        .applyMatrix4(frozenAnchorMatrix)
+        .applyMatrix4(frozenViewProjMatrix);
+      if (tmpVec.z >= -1 && tmpVec.z <= 1) {
+        it.sx = frozenCRect.left + (tmpVec.x * 0.5 + 0.5) * frozenCRect.width;
+        it.sy = frozenCRect.top + (-tmpVec.y * 0.5 + 0.5) * frozenCRect.height;
+      }
+    }
   };
 
   select.addEventListener("change", loadSelected);
