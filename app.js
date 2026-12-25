@@ -71,7 +71,7 @@ async function initData() {
   }
 }
 
-// 3. Tạo 8 chấm thiết kế (./images/dot.png) và 8 đường stroke ẩn
+// 3. Tạo 8 chấm thiết kế (./images/dot.png) và 8 đường ziczac ẩn
 function buildOverlayElements() {
   svgLayer.innerHTML = "";
   dotsLayer.innerHTML = "";
@@ -84,7 +84,7 @@ function buildOverlayElements() {
 
     const endDot = document.createElementNS(SVG_NS, "circle");
     endDot.setAttribute("class", "callout-end-dot");
-    endDot.setAttribute("r", "3");
+    endDot.setAttribute("r", "2.5");
     endDot.style.opacity = "0";
 
     svgLayer.append(lineEl, endDot);
@@ -133,6 +133,7 @@ function buildOverlayElements() {
       dotBtn,
       sx: null,
       sy: null,
+      openDir: p.x >= 0 ? -1 : 1, // Phải -> sổ trái (-1), Trái -> sổ phải (1)
       strokeProgress: 0,
     };
   });
@@ -148,7 +149,7 @@ function setOverlayVisible(visible) {
   }
 }
 
-// 4. Chọn chấm -> mở stroke mới & tự thu stroke cũ
+// 4. Chọn chấm -> mở đường ziczac mới & tự thu đường cũ
 function selectPlant(id) {
   if (id === null) {
     selectedId = null;
@@ -169,7 +170,15 @@ function selectPlant(id) {
   }
 
   if (selectedId) {
-    const found = items.find((it) => it.data.id === selectedId).data;
+    const item = items.find((it) => it.data.id === selectedId);
+    const found = item.data;
+    // Khóa hướng mở ngay lúc bấm: dot bên phải -> sổ trái (-1), dot bên trái -> sổ phải (1)
+    if (item.sx !== null) {
+      item.openDir = item.sx >= window.innerWidth / 2 ? -1 : 1;
+    } else {
+      item.openDir = found.x >= 0 ? -1 : 1;
+    }
+
     el("cardName").textContent = found.name;
     el("cardSci").textContent = found.scientific;
     el("cardNote").textContent = found.note;
@@ -192,7 +201,7 @@ document.addEventListener("click", (e) => {
   selectPlant(null);
 });
 
-// 5. Vòng lặp 60fps: vị trí 8 chấm + kéo/thu stroke chống lật nét
+// 5. Vòng lặp 60fps: vẽ chấm + đường stroke ziczac ngắn (phải sổ trái, trái sổ phải)
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
@@ -201,9 +210,10 @@ function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
 
-function updateStroke(it, dt, cardRect) {
-  const target = it.data.id === selectedId && !isDebug ? 1 : 0;
-  const speed = 1 / 0.36;
+function updateStroke(it, dt, vw, vh, cardW, cardH) {
+  const isActive = it.data.id === selectedId && !isDebug;
+  const target = isActive ? 1 : 0;
+  const speed = 1 / 0.32;
 
   if (it.strokeProgress < target) {
     it.strokeProgress = Math.min(target, it.strokeProgress + dt * speed);
@@ -217,31 +227,75 @@ function updateStroke(it, dt, cardRect) {
     return;
   }
 
-  const eased = easeInOutCubic(it.strokeProgress);
   const sx = it.sx;
   const sy = it.sy;
-  const minX = cardRect.left + 26;
-  const maxX = cardRect.right - 26;
-  const endY = cardRect.top;
+  const centerX = vw / 2;
 
-  let pointsStr = "";
-  let endX = clamp(sx, minX, maxX);
-  let len = 0;
-
-  if (sy < endY - 4) {
-    const dy = endY - sy;
-    const bend = Math.min(34, dy * 0.32);
-    const dir = clamp((window.innerWidth / 2 - sx) / 80, -1, 1);
-    const midX = clamp(sx + dir * bend, minX, maxX);
-    const midY = sy + bend;
-    endX = midX;
-
-    len = Math.hypot(midX - sx, midY - sy) + Math.hypot(endX - midX, endY - midY);
-    pointsStr = `${sx.toFixed(1)},${sy.toFixed(1)} ${midX.toFixed(1)},${midY.toFixed(1)} ${endX.toFixed(1)},${endY.toFixed(1)}`;
-  } else {
-    len = Math.hypot(endX - sx, endY - sy);
-    pointsStr = `${sx.toFixed(1)},${sy.toFixed(1)} ${endX.toFixed(1)},${endY.toFixed(1)}`;
+  // Chỉ đổi chiều nếu dot vượt qua tâm màn hình rõ rệt (>45px) để chống giật lật
+  if (isActive) {
+    if (sx > centerX + 45) it.openDir = -1;
+    else if (sx < centerX - 45) it.openDir = 1;
   }
+
+  const dir = it.openDir; // -1: sổ sang trái, 1: sổ sang phải
+  const vDir = sy > vh * 0.58 ? -1 : 1; // Dot ở dưới thấp thì ziczac hướng lên trên
+
+  // Tọa độ đường ziczac ngắn (tổng vươn ngang ~52px)
+  const p1x = sx + dir * 14;
+  const p1y = sy + vDir * 12;
+  const p2x = sx + dir * 25;
+  const p2y = sy + vDir * 2;
+  let p3x = sx + dir * 38;
+  let p3y = sy + vDir * 18;
+  let endX = sx + dir * 52;
+  let endY = p3y;
+
+  // Căn vị trí thẻ thông tin nổi ngay đầu mũi stroke
+  const idealCardX = dir === 1 ? endX : endX - cardW;
+  const clampedCardX = clamp(idealCardX, 12, Math.max(12, vw - cardW - 12));
+  const fitsBeside = Math.abs(idealCardX - clampedCardX) < 12;
+
+  let cardX = clampedCardX;
+  let cardY;
+
+  if (fitsBeside) {
+    // Đủ khoảng trống hai bên -> mũi ziczac cắm thẳng vào cạnh bên của thẻ
+    cardY = clamp(endY - 22, 68, Math.max(68, vh - cardH - 16));
+    endX = dir === 1 ? cardX : cardX + cardW;
+    endY = clamp(p3y, cardY + 14, cardY + cardH - 14);
+  } else {
+    // Dot nằm gần giữa màn hình -> thẻ đặt gọn ngay trên/dưới mũi ziczac
+    endX = clamp(sx + dir * 48, cardX + 18, cardX + cardW - 18);
+    if (vDir > 0) {
+      cardY = clamp(sy + 26, 68, Math.max(68, vh - cardH - 16));
+      endY = cardY;
+    } else {
+      cardY = clamp(sy - 26 - cardH, 68, Math.max(68, vh - cardH - 16));
+      endY = cardY + cardH;
+    }
+    p3x = sx + dir * 36;
+    p3y = sy + vDir * 16;
+  }
+
+  if (isActive) {
+    plantCard.style.transform = `translate3d(${cardX.toFixed(1)}px, ${cardY.toFixed(1)}px, 0)`;
+  }
+
+  const pts = [
+    [sx, sy],
+    [p1x, p1y],
+    [p2x, p2y],
+    [p3x, p3y],
+    [endX, endY],
+  ];
+
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) {
+    len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  }
+
+  const eased = easeInOutCubic(it.strokeProgress);
+  const pointsStr = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
 
   it.lineEl.setAttribute("points", pointsStr);
   it.lineEl.style.opacity = "1";
@@ -250,7 +304,7 @@ function updateStroke(it, dt, cardRect) {
 
   it.endDot.setAttribute("cx", endX.toFixed(1));
   it.endDot.setAttribute("cy", endY.toFixed(1));
-  it.endDot.style.opacity = eased > 0.88 ? "1" : "0";
+  it.endDot.style.opacity = eased > 0.86 ? "1" : "0";
 }
 
 function animateOverlay(now) {
@@ -267,12 +321,16 @@ function animateOverlay(now) {
     }
   }
 
-  const cardRect = plantCard.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const cardW = plantCard.offsetWidth || 200;
+  const cardH = plantCard.offsetHeight || 110;
+
   items.forEach((it) => {
     if (it.sx !== null && it.sy !== null) {
       it.dotBtn.style.visibility = "visible";
       it.dotBtn.style.transform = `translate3d(${it.sx.toFixed(1)}px, ${it.sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      updateStroke(it, dt, cardRect);
+      updateStroke(it, dt, vw, vh, cardW, cardH);
     } else {
       it.dotBtn.style.visibility = "hidden";
       it.lineEl.style.opacity = "0";
