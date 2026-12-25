@@ -75,7 +75,7 @@ async function initData() {
 function buildOverlayElements() {
   svgLayer.innerHTML = "";
   dotsLayer.innerHTML = "";
-  const dotImgSrc = tankData.dotImage || "./images/dot.png";
+  const dotImgSrc = tankData.dotImage || "./dot.png";
 
   items = tankData.plants.map((p) => {
     const lineEl = document.createElementNS(SVG_NS, "polyline");
@@ -133,7 +133,7 @@ function buildOverlayElements() {
       dotBtn,
       sx: null,
       sy: null,
-      strokeProgress: 0, // 0 = thu gọn hoàn toàn, 1 = kéo dài hết cỡ
+      strokeProgress: 0,
     };
   });
 
@@ -193,7 +193,7 @@ document.addEventListener("click", (e) => {
   selectPlant(null);
 });
 
-// 5. Vòng lặp 60fps: cập nhật vị trí 8 chấm + kéo/thu đường stroke mượt
+// 5. Vòng lặp 60fps: cập nhật vị trí 8 chấm + kéo/thu đường stroke mượt (đã chống lật nét)
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
@@ -204,7 +204,7 @@ function clamp(val, min, max) {
 
 function updateStroke(it, dt, cardRect) {
   const target = it.data.id === selectedId && !isDebug ? 1 : 0;
-  const speed = 1 / 0.36; // 0.36 giây để chạy ra hoặc thu lại
+  const speed = 1 / 0.36;
 
   if (it.strokeProgress < target) {
     it.strokeProgress = Math.min(target, it.strokeProgress + dt * speed);
@@ -229,20 +229,20 @@ function updateStroke(it, dt, cardRect) {
   let endX = clamp(sx, minX, maxX);
   let len = 0;
 
-  if (sy < endY - 22) {
-    // Gãy góc 45 độ tinh tế rồi đi thẳng xuống mép trên thẻ thông tin
+  if (sy < endY - 4) {
     const dy = endY - sy;
     const bend = Math.min(34, dy * 0.32);
-    const dir = sx < window.innerWidth / 2 ? 1 : -1;
+    // Chuyển hướng khuỷu mượt qua tâm màn hình, không còn nhảy lật đột ngột
+    const dir = clamp((window.innerWidth / 2 - sx) / 80, -1, 1);
     const midX = clamp(sx + dir * bend, minX, maxX);
     const midY = sy + bend;
     endX = midX;
 
     len = Math.hypot(midX - sx, midY - sy) + Math.hypot(endX - midX, endY - midY);
-    pointsStr = `${sx},${sy} ${midX},${midY} ${endX},${endY}`;
+    pointsStr = `${sx.toFixed(1)},${sy.toFixed(1)} ${midX.toFixed(1)},${midY.toFixed(1)} ${endX.toFixed(1)},${endY.toFixed(1)}`;
   } else {
     len = Math.hypot(endX - sx, endY - sy);
-    pointsStr = `${sx},${sy} ${endX},${endY}`;
+    pointsStr = `${sx.toFixed(1)},${sy.toFixed(1)} ${endX.toFixed(1)},${endY.toFixed(1)}`;
   }
 
   it.lineEl.setAttribute("points", pointsStr);
@@ -250,8 +250,8 @@ function updateStroke(it, dt, cardRect) {
   it.lineEl.style.strokeDasharray = `${len}`;
   it.lineEl.style.strokeDashoffset = `${len * (1 - eased)}`;
 
-  it.endDot.setAttribute("cx", endX);
-  it.endDot.setAttribute("cy", endY);
+  it.endDot.setAttribute("cx", endX.toFixed(1));
+  it.endDot.setAttribute("cy", endY.toFixed(1));
   it.endDot.style.opacity = eased > 0.88 ? "1" : "0";
 }
 
@@ -272,7 +272,7 @@ function animateOverlay(now) {
   const cardRect = plantCard.getBoundingClientRect();
   items.forEach((it) => {
     if (it.sx !== null && it.sy !== null) {
-      it.dotBtn.style.transform = `translate3d(${it.sx}px, ${it.sy}px, 0) translate(-50%, -50%)`;
+      it.dotBtn.style.transform = `translate3d(${it.sx.toFixed(1)}px, ${it.sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
       updateStroke(it, dt, cardRect);
     }
   });
@@ -280,7 +280,7 @@ function animateOverlay(now) {
   requestAnimationFrame(animateOverlay);
 }
 
-// 6. Khởi động Camera WebAR (MindAR + Three.js)
+// 6. Khởi động Camera WebAR (đã nâng HD + tăng lọc chống rung)
 async function startAR() {
   startBtn.disabled = true;
   statusText.textContent = "Đang nạp dữ liệu & mở camera...";
@@ -292,10 +292,10 @@ async function startAR() {
       uiLoading: "no",
       uiScanning: "no",
       uiError: "no",
-      filterMinCF: 0.0005,
-      filterBeta: 0.005,
-      warmupTolerance: 4,
-      missTolerance: 10,
+      filterMinCF: 0.0001,
+      filterBeta: 0.001,
+      warmupTolerance: 6,
+      missTolerance: 15,
     });
 
     const { renderer, scene, camera } = mindarThree;
@@ -308,10 +308,15 @@ async function startAR() {
 
     anchor.onTargetFound = () => {
       isTracking = true;
-      items.forEach((it) => { it.sx = null; it.sy = null; });
-      if (!is2DMode) {
-        scanHint.hidden = true;
-        setOverlayVisible(true);
+      if (!isFrozen) {
+        items.forEach((it) => {
+          it.sx = null;
+          it.sy = null;
+        });
+        if (!is2DMode) {
+          scanHint.hidden = true;
+          setOverlayVisible(true);
+        }
       }
     };
 
@@ -322,7 +327,9 @@ async function startAR() {
         scanHint.hidden = false;
       }
     };
-// Ép camera WebAR mở ở độ phân giải HD (giảm mờ vỡ hạt)
+
+    // Ép camera mở ở độ phân giải HD 1280x720 để giảm mờ vỡ hạt
+    // (Nếu máy yếu bị giật khi lia, đổi 1280/720 thành 960/540)
     if (!window._arCamUpgraded && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       window._arCamUpgraded = true;
       const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
@@ -337,13 +344,15 @@ async function startAR() {
         return origGetUserMedia(constraints);
       };
     }
+
     await mindarThree.start();
     arStarted = true;
     startScreen.hidden = true;
     hudTop.hidden = false;
     scanHint.hidden = false;
 
-    const smoothFactor = 0.28;
+    const smoothFactor = 0.12; // Độ bám mượt (0.08 rất đầm, 0.20 bám nhanh hơn)
+    const deadzone = 2.5;      // Bỏ qua rung lắc li ti dưới 2.5px
     renderer.setAnimationLoop(() => {
       renderer.render(scene, camera);
       if (isTracking && !isFrozen && !is2DMode) {
@@ -360,8 +369,11 @@ async function startAR() {
             it.sx = rawX;
             it.sy = rawY;
           } else {
-            it.sx += (rawX - it.sx) * smoothFactor;
-            it.sy += (rawY - it.sy) * smoothFactor;
+            const dist = Math.hypot(rawX - it.sx, rawY - it.sy);
+            if (dist > deadzone) {
+              it.sx += (rawX - it.sx) * smoothFactor;
+              it.sy += (rawY - it.sy) * smoothFactor;
+            }
           }
         });
       }
@@ -373,17 +385,19 @@ async function startAR() {
   }
 }
 
-// 7. Nút Ghim hình (khách đứng yên màn hình để thoải mái bấm lần lượt 8 chấm)
+// 7. Nút Ghim hình (đứng yên màn hình để bấm lần lượt 8 chấm không rung)
 freezeBtn.addEventListener("click", () => {
   if (!arStarted || is2DMode) return;
   if (!isFrozen) {
     const video = arContainer.querySelector("video");
-    if (!video || !isTracking) return;
+    if (!video || !isTracking || video.readyState < 2) return;
     const dpr = window.devicePixelRatio || 1;
     freezeCanvas.width = window.innerWidth * dpr;
     freezeCanvas.height = window.innerHeight * dpr;
     const ctx = freezeCanvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#0d130f";
+    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
     const vRect = video.getBoundingClientRect();
     ctx.drawImage(video, vRect.left, vRect.top, vRect.width, vRect.height);
     freezeCanvas.hidden = false;
@@ -466,32 +480,4 @@ function setupDebugPanel() {
   };
 
   const applySliders = () => {
-    const it = items.find((i) => i.data.id === select.value);
-    if (!it) return;
-    it.data.x = parseFloat(slX.value);
-    it.data.y = parseFloat(slY.value);
-    it.data.z = parseFloat(slZ.value);
-    valX.textContent = it.data.x.toFixed(3);
-    valY.textContent = it.data.y.toFixed(3);
-    valZ.textContent = it.data.z.toFixed(3);
-    it.node.position.set(it.data.x, it.data.y, it.data.z);
-  };
-
-  select.addEventListener("change", loadSelected);
-  [slX, slY, slZ].forEach((s) => s.addEventListener("input", applySliders));
-
-  el("dbgCopy").addEventListener("click", async () => {
-    const json = JSON.stringify(items.map((i) => i.data), null, 2);
-    try {
-      await navigator.clipboard.writeText(json);
-      el("dbgCopy").textContent = "Đã copy!";
-      setTimeout(() => (el("dbgCopy").textContent = "Copy JSON"), 1500);
-    } catch {
-      prompt("Copy toàn bộ đoạn này dán vào mục plants trong plants.json:", json);
-    }
-  });
-
-  if (items.length > 0) loadSelected();
-}
-
-initData();
+    const it = items.find((i) => i.data.id === select.value
