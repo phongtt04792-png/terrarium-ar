@@ -10,8 +10,8 @@
   {
     "id": "p1",
     "name": "Rêu Nhung",
-    "scientific": "Tên khoa học 1",
-    "note": "Mô tả đặc điểm và ý nghĩa của loài cây 1 trong hồ.",
+    "scientific": "Leucobryum glaucum",
+    "note": "Rêu nhung có sợi cực ngắn, mọc dày, sờ mềm mịn như nhung và xanh mướt. Rêu ưa ẩm cao, ánh sáng nhẹ đến vừa, bám đá/gỗ/đất tốt, rất hợp làm nền cho terrarium và tiểu cảnh.",
     "x": -0.26,
     "y": 0.085,
     "z": -0.04,
@@ -21,8 +21,8 @@
   {
     "id": "p2",
     "name": "Begonia",
-    "scientific": "Tên khoa học 2",
-    "note": "Mô tả loài cây 2.",
+    "scientific": "Begonia",
+    "note": "Begonia mini có dáng thấp, tán gọn, lá bất đối xứng với bề mặt nhung mịn, ánh kim hoặc vân chấm nổi bật. Cây lớn chậm, giữ form tốt, ưa độ ẩm cao, ánh sáng nhẹ và giá thể thoáng nước trong terrarium.",
     "x": -0.22,
     "y": -0.41,
     "z": -0.03,
@@ -32,8 +32,8 @@
   {
     "id": "p3",
     "name": "Dương Xỉ Mini ",
-    "scientific": "Tên khoa học 3",
-    "note": "Mô tả loài cây 3.",
+    "scientific": "Bolbitis spp.",
+    "note": "Dương xỉ mini có dáng bụi nhỏ gọn, lá kép lông chim mảnh, xanh mướt và giữ dáng tốt. Cây ưa độ ẩm cao, ánh sáng tán xạ nhẹ đến vừa, bám đá/lũa hoặc trồng nền tơi xốp thoáng nước rất hợp trong terrarium kín/bán kín.",
     "x": -0.2,
     "y": -0.18,
     "z": -0.02,
@@ -43,8 +43,8 @@
   {
     "id": "p4",
     "name": "Dương Xỉ Ngọc Trai",
-    "scientific": "Tên khoa học 4",
-    "note": "Mô tả loài cây 4.",
+    "scientific": "Pellaea rotundifolia",
+    "note": "Lá tròn nhỏ xíu, xanh bóng và xếp dọc theo thân dây mảnh nhìn như chuỗi hạt ngọc; cây mọc bò hoặc rủ nhẹ, lớn chậm và giữ dáng rất gọn.Ưa độ ẩm cao, ánh sáng tán xạ nhẹ đến vừa, bám đá/lũa ẩm hoặc giá thể tơi xốp thoáng nước.",
     "x": -0.405,
     "y": -0.205,
     "z": 0,
