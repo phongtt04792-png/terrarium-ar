@@ -1,10 +1,10 @@
 {
   "1": {
     "title": "Lối Mòn",
-    "subtitle": "Terratopia · 20 × 20 × 30 cm",
-    "target": "./ho1-tank.mind",
-    "photo2d": "./ho1-2d.jpg",
-    "dotImage": "./dot.png",
+    "subtitle": "Terratopia · 25 × 25 × 35 cm",
+    "target": "./targets/ho1-tank.mind",
+    "photo2d": "./images/ho1-2d.jpg",
+    "dotImage": "./images/dot.png",
     "plants": [
       {
         "id": "p1",
@@ -75,5 +75,35 @@
   "2": {
     "title": "Tên Hồ 2",
     "subtitle": "Terratopia · Kích thước hồ 2",
-    "target": "./ho2-tank.mind",
-    "photo2d": "./ho2-2d.jpg
+    "target": "./targets/ho2-tank.mind",
+    "photo2d": "./images/ho2-2d.jpg",
+    "dotImage": "./images/dot.png",
+    "plants": [
+      {
+        "id": "p1",
+        "name": "Loài cây mẫu 1",
+        "scientific": "Tên khoa học",
+        "note": "Nhân bản khối ngoặc nhọn này theo đúng số lượng cây trong hồ 2.",
+        "x": -0.15, "y": 0.15, "z": -0.03,
+        "x2d": 40, "y2d": 45
+      }
+    ]
+  },
+  "3": {
+    "title": "Tên Hồ 3",
+    "subtitle": "Terratopia · Kích thước hồ 3",
+    "target": "./targets/ho3-tank.mind",
+    "photo2d": "./images/ho3-2d.jpg",
+    "dotImage": "./images/dot.png",
+    "plants": [
+      {
+        "id": "p1",
+        "name": "Loài cây mẫu 1",
+        "scientific": "Tên khoa học",
+        "note": "Nhân bản khối ngoặc nhọn này theo đúng số lượng cây trong hồ 3.",
+        "x": 0.15, "y": 0.15, "z": -0.03,
+        "x2d": 60, "y2d": 45
+      }
+    ]
+  }
+}
